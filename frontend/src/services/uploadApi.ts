@@ -1,4 +1,4 @@
-import { type BatchEnqueueResponse, type BatchFilesResponse, type FileMetadata, type SingleUploadResponse } from '../types/upload';
+import { type BatchEnqueueResponse, type BatchFilesResponse, type CloudinaryDirectUploadResult, type FileMetadata, type SingleUploadResponse, type UploadSignatureResponse } from '../types/upload';
 import {
   parseError,
   sendFormDataWithProgress,
@@ -14,23 +14,53 @@ export async function uploadSingleFile(
   file: File,
   options?: UploadRequestOptions,
 ): Promise<FileMetadata> {
-  const formData = new FormData();
-  formData.append('file', file);
+  const sigRes = await fetch(`${BASE_URL}/upload/signature`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ folder: 'file-uploads' }),
+    signal: options?.signal,
+  });
 
-  // return sendFormDataWithProgress<FileMetadata>(
-  //   `${BASE_URL}/upload/single`,
-  //   formData,
-  //   options,
-  // );
+  if (!sigRes.ok) {
+    throw new Error(await parseError(sigRes));
+  }
 
-  const response = await sendFormDataWithProgress<SingleUploadResponse>(
-    `${BASE_URL}/upload/single`,
-    formData,
+  const sig: UploadSignatureResponse = await sigRes.json();
+
+  const cloudinaryForm = new FormData();
+  cloudinaryForm.append('file', file);
+  cloudinaryForm.append('api_key', sig.apiKey);
+  cloudinaryForm.append('timestamp', String(sig.timestamp));
+  cloudinaryForm.append('signature', sig.signature);
+  cloudinaryForm.append('folder', sig.folder);
+
+  const cloudinaryUrl = `https://api.cloudinary.com/v1_1/${sig.cloudName}/auto/upload`;
+  const cloudResult = await sendFormDataWithProgress<CloudinaryDirectUploadResult>(
+    cloudinaryUrl,
+    cloudinaryForm,
     options,
   );
 
-  return response.data;
+  const metaRes = await fetch(`${BASE_URL}/upload/metadata`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      originalName: file.name,
+      mimetype: file.type,
+      size: file.size,
+      url: cloudResult.secure_url,
+      publicId: cloudResult.public_id,
+      folderPath: sig.folder,
+    }),
+    signal: options?.signal,
+  });
 
+  if (!metaRes.ok) {
+    throw new Error(await parseError(metaRes));
+  }
+
+  const saved: SingleUploadResponse = await metaRes.json();
+  return saved.data;
 }
 
 // uploadMultipleFiles

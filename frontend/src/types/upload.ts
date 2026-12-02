@@ -59,3 +59,16 @@ export interface UploadQueueItem {
   fileId?: string;
   batchId?: string;
 }
+
+export interface UploadSignatureResponse {
+  signature: string;
+  timestamp: number;
+  folder: string;
+  apiKey: string;
+  cloudName: string;
+}
+
+export interface CloudinaryDirectUploadResult {
+  secure_url: string;
+  public_id: string;
+}
