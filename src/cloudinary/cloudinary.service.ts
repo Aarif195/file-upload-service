@@ -4,6 +4,31 @@ import * as streamifier from 'streamifier';
 
 @Injectable()
 export class CloudinaryService {
+
+    // generateUploadSignature
+generateUploadSignature(folder: string = 'file-uploads') {
+    const timestamp = Math.round(Date.now() / 1000);
+    const paramsToSign: Record<string, string | number> = {
+      folder,
+      timestamp,
+    };
+
+    const apiSecret = cloudinary.config().api_secret;
+    if (!apiSecret) {
+      throw new Error('Cloudinary API secret is not configured');
+    }
+
+    const signature = cloudinary.utils.api_sign_request(paramsToSign, apiSecret);
+
+    return {
+      signature,
+      timestamp,
+      folder,
+      apiKey: cloudinary.config().api_key,
+      cloudName: cloudinary.config().cloud_name,
+    };
+  }
+
     async uploadFile(
         file: Express.Multer.File,
         folder: string = 'file-uploads',
