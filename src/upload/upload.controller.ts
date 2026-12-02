@@ -14,12 +14,21 @@ import {
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { UploadService } from './upload.service';
 import { FileValidationPipe } from '../common/pipes/file-validation.pipe';
-import { UploadFileDto } from 'src/common/dto/upload-file.dto/upload-file.dto';
-
+import { UploadFileDto , type SaveUploadedMetadataDto} from 'src/common/dto/upload-file.dto/upload-file.dto';
 
 @Controller('upload')
 export class UploadController {
   constructor(private readonly uploadService: UploadService) { }
+
+  @Post('signature')
+  async getSignature(@Body('folder') folder?: string) {
+    return await this.uploadService.getUploadSignature(folder);
+  }
+
+  @Post('metadata')
+  async saveMetadata(@Body() dto: SaveUploadedMetadataDto) {
+    return await this.uploadService.saveUploadedMetadata(dto);
+  }
 
   //   uploadSingleFile
   @Post('single')
