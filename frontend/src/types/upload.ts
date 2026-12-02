@@ -25,7 +25,7 @@ export interface BatchQueuedJob {
 export interface BatchEnqueueResponse {
   message: string;
   batchId: string;
-  queuedJobs: BatchQueuedJob[];
+  count?: number;
 }
 
 export interface BatchFilesResponse {

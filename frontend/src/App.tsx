@@ -14,7 +14,7 @@ function createQueueItem(file: File): UploadQueueItem {
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
-const validationError = validateUploadFile(file);
+  const validationError = validateUploadFile(file);
 
   return {
     id,
@@ -74,15 +74,14 @@ export function App() {
         prev.flatMap((batch) => {
           const countToRemove = removedBatchCounts.get(batch.batchId) ?? 0;
           if (countToRemove === 0) return [batch];
-          const remainingJobs = batch.queuedJobs.slice(
-            0,
-            Math.max(0, batch.queuedJobs.length - countToRemove),
-          );
-          if (remainingJobs.length === 0) return [];
-          return [{ ...batch, queuedJobs: remainingJobs }];
+          const remainingCount = Math.max(0, batch.count - countToRemove);
+          if (remainingCount === 0) return [];
+          return [{ ...batch, count: remainingCount }];
         }),
       );
     }
+
+
   };
 
   // handleFilesAdded
@@ -209,13 +208,13 @@ export function App() {
       prev.map((item) =>
         batchItems.some((b) => b.id === item.id)
           ? {
-              ...item,
-              status: 'uploading',
-              progress: 0,
-              loadedBytes: 0,
-              totalBytes: item.file.size,
-              error: undefined,
-            }
+            ...item,
+            status: 'uploading',
+            progress: 0,
+            loadedBytes: 0,
+            totalBytes: item.file.size,
+            error: undefined,
+          }
           : item,
       ),
     );
@@ -254,14 +253,14 @@ export function App() {
       setItems((prev) =>
         prev.map((item) =>
           batchItems.some((b) => b.id === item.id) &&
-          item.status !== 'cancelled'
+            item.status !== 'cancelled'
             ? {
-                ...item,
-                status: 'success',
-                progress: 100,
-                loadedBytes: item.file.size,
-                batchId: result.batchId,
-              }
+              ...item,
+              status: 'success',
+              progress: 100,
+              loadedBytes: item.file.size,
+              batchId: result.batchId,
+            }
             : item,
         ),
       );
@@ -271,12 +270,12 @@ export function App() {
         setItems((prev) =>
           prev.map((item) =>
             batchItems.some((b) => b.id === item.id) &&
-            item.status === 'uploading'
+              item.status === 'uploading'
               ? {
-                  ...item,
-                  status: 'cancelled',
-                  error: 'Batch upload cancelled',
-                }
+                ...item,
+                status: 'cancelled',
+                error: 'Batch upload cancelled',
+              }
               : item,
           ),
         );
@@ -286,12 +285,12 @@ export function App() {
         setItems((prev) =>
           prev.map((item) =>
             batchItems.some((b) => b.id === item.id) &&
-            item.status === 'uploading'
+              item.status === 'uploading'
               ? {
-                  ...item,
-                  status: 'failed',
-                  error: message,
-                }
+                ...item,
+                status: 'failed',
+                error: message,
+              }
               : item,
           ),
         );
@@ -341,13 +340,13 @@ export function App() {
           type="button"
           onClick={handleUpload}
           disabled={isUploading}
-          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
         >
           {isUploading
             ? 'Uploading...'
             : pendingCount === 1
               ? 'Upload Single File'
-              : `Enqueue Batch (${pendingCount} files)`}
+              : `Upload Batch (${pendingCount} files)`}
         </button>
       )}
 
@@ -370,16 +369,17 @@ export function App() {
 
       {batchResults.length > 0 && (
         <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
-          <p className="font-semibold">Queued Batches</p>
+          <p className="font-semibold">Uploaded Batches</p>
           <ul className="space-y-1">
             {batchResults.map((res) => (
               <li key={res.batchId}>
-                Batch {res.batchId} ({res.queuedJobs.length} jobs)
+                Batch {res.batchId} ({res.count} files)
               </li>
             ))}
           </ul>
         </div>
       )}
+
     </main>
   );
 }

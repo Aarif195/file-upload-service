@@ -1,4 +1,4 @@
-import { type BatchEnqueueResponse, type BatchFilesResponse, type CloudinaryDirectUploadResult, type FileMetadata, type SingleUploadResponse, type UploadSignatureResponse } from '../types/upload';
+import { type BatchEnqueueResponse, type BatchFilesResponse, type CloudinaryDirectUploadResult, type FileMetadata, type SingleUploadResponse, type UploadSignatureResponse} from '../types/upload';
 import {
   parseError,
   sendFormDataWithProgress,
@@ -68,16 +68,62 @@ export async function uploadMultipleFiles(
   files: File[],
   options?: UploadRequestOptions,
 ): Promise<BatchEnqueueResponse> {
-  const formData = new FormData();
-  files.forEach((file) => {
-    formData.append('files', file);
+  const batchId = crypto.randomUUID();
+  const folder = 'file-uploads';
+
+  const sigRes = await fetch(`${BASE_URL}/upload/signature`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ folder }),
+    signal: options?.signal,
   });
 
-  return sendFormDataWithProgress<BatchEnqueueResponse>(
-    `${BASE_URL}/upload/multiple`,
-    formData,
-    options,
-  );
+  if (!sigRes.ok) {
+    throw new Error(await parseError(sigRes));
+  }
+
+  const sig: UploadSignatureResponse = await sigRes.json();
+  const cloudinaryUrl = `https://api.cloudinary.com/v1_1/${sig.cloudName}/auto/upload`;
+
+  for (const file of files) {
+    const cloudinaryForm = new FormData();
+    cloudinaryForm.append('file', file);
+    cloudinaryForm.append('api_key', sig.apiKey);
+    cloudinaryForm.append('timestamp', String(sig.timestamp));
+    cloudinaryForm.append('signature', sig.signature);
+    cloudinaryForm.append('folder', sig.folder);
+
+    const cloudResult = await sendFormDataWithProgress<CloudinaryDirectUploadResult>(
+      cloudinaryUrl,
+      cloudinaryForm,
+      options,
+    );
+
+    const metaRes = await fetch(`${BASE_URL}/upload/metadata`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        originalName: file.name,
+        mimetype: file.type,
+        size: file.size,
+        url: cloudResult.secure_url,
+        publicId: cloudResult.public_id,
+        folderPath: sig.folder,
+        batchId,
+      }),
+      signal: options?.signal,
+    });
+
+    if (!metaRes.ok) {
+      throw new Error(await parseError(metaRes));
+    }
+  }
+
+  return {
+    message: 'Batch files uploaded and saved successfully',
+    batchId,
+    count: files.length,
+  } as BatchEnqueueResponse;
 }
 
 // fetchAllFiles

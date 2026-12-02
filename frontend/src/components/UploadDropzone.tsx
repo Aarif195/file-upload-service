@@ -134,7 +134,7 @@ export function UploadDropzone({
               type="button"
               onClick={onClearItems}
               disabled={isUploading}
-              className="text-xs font-medium text-red-600 hover:text-red-700 disabled:opacity-50"
+              className="text-xs font-medium text-red-600 hover:text-red-700 disabled:opacity-50 cursor-pointer"
             >
               Clear all
             </button>
@@ -174,7 +174,7 @@ export function UploadDropzone({
                         <button
                           type="button"
                           onClick={() => onCancelItem(item.id)}
-                          className="text-xs font-medium text-amber-700 hover:text-amber-900"
+                          className="text-xs font-medium text-amber-700 hover:text-amber-900 cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -183,7 +183,7 @@ export function UploadDropzone({
                           type="button"
                           onClick={() => onRemoveItem(item.id)}
                           disabled={isUploading}
-                          className="text-xs font-medium text-slate-500 hover:text-red-600 disabled:opacity-50"
+                          className="text-xs font-medium text-slate-500 hover:text-red-600 disabled:opacity-50 cursor-pointer"
                         >
                           Remove
                         </button>
