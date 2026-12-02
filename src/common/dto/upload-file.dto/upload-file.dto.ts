@@ -10,5 +10,13 @@ export class UploadFileDto {
   batchId?: string;
 }
 
-
+export interface SaveUploadedMetadataDto {
+  originalName: string;
+  mimetype: string;
+  size: number;
+  url: string;
+  publicId: string;
+  folderPath?: string;
+  batchId?: string;
+}
 

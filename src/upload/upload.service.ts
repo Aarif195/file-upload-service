@@ -4,7 +4,7 @@ import { Queue } from 'bullmq';
 import { randomUUID } from 'crypto';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { UploadFileDto } from 'src/common/dto/upload-file.dto/upload-file.dto';
+import { SaveUploadedMetadataDto, UploadFileDto } from 'src/common/dto/upload-file.dto/upload-file.dto';
 import { FileUploadJobPayload } from './upload.processor';
 import { FILE_UPLOAD_QUEUE } from './upload.constants';
 
@@ -15,6 +15,35 @@ export class UploadService {
     private readonly prisma: PrismaService,
     @InjectQueue(FILE_UPLOAD_QUEUE) private readonly uploadQueue: Queue,
   ) { }
+
+// getUploadSignature
+  async getUploadSignature(folder?: string) {
+    const targetFolder = folder || 'file-uploads';
+    return this.cloudinaryService.generateUploadSignature(targetFolder);
+  }
+
+  // saveUploadedMetadata
+  async saveUploadedMetadata(dto: SaveUploadedMetadataDto) {
+    const folder = dto.folderPath || 'file-uploads';
+
+    const savedMetadata = await this.prisma.fileMetadata.create({
+      data: {
+        originalName: dto.originalName,
+        filename: dto.publicId,
+        mimetype: dto.mimetype,
+        size: dto.size,
+        url: dto.url,
+        publicId: dto.publicId,
+        folderPath: folder,
+        batchId: dto.batchId || null,
+      },
+    });
+
+    return {
+      message: 'File metadata saved successfully',
+      data: savedMetadata,
+    };
+  }
 
   //   uploadSingleFile
   async uploadSingleFile(file: Express.Multer.File, dto: UploadFileDto) {
